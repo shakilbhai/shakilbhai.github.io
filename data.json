@@ -1,0 +1,323 @@
+{
+  "profile": {
+    "photo": "profile.webp",
+    "whatsapp": "shakilsiddiq",
+    "email": "siddikishakur@gmail.com",
+    "github": "https://github.com/shakilbhai",
+    "linkedin": "",
+    "about": "Building & designing websites since 2014. Specialist in WordPress (Elementor), Shopify design & redesign, CMS setups, and Domain & Hosting management (since 2016), plus Digital Marketing in Dubai since 2021.",
+    "stat1": "Since 2014|Web Design Journey",
+    "stat2": "Dubai 2021+|Marketing & Ops",
+    "stat3": "WP, Shopify & CMS|Store & Web Builds",
+    "status": "Available for Projects",
+    "facebook": "https://facebook.com/shakilsiddique21",
+    "instagram": "https://instagram.com/shakilsiddique21",
+    "telegram": "shakilsiddiq",
+    "phone": "",
+    "projectCount": "",
+    "hideApps": "1",
+    "hideProjects": "1"
+  },
+  "apps": [
+    {
+      "id": "bidesh-book",
+      "name": "Bidesh Book",
+      "category": "Finance & Remittance Tracker",
+      "status": "Beta / Personal Build",
+      "description": "Offline-first Bangla and English tracker for expats: daily expenses, commissions, salary slips, remittance to Bangladesh, and loans and debts, in AED and BDT.",
+      "disclaimer": "Record keeping only. It does not connect to any bank, exchange house or payment API, and it cannot send money. Keep your own backups.",
+      "icon": "icon-bidesh.png",
+      "url": "",
+      "screenshots": [],
+      "changelog": "",
+      "version": "",
+      "size": "",
+      "minAndroid": "",
+      "sha256": ""
+    },
+    {
+      "id": "ss-vpn",
+      "name": "SS VPN",
+      "category": "Android VPN (VLESS Reality)",
+      "status": "Beta / Personal Build",
+      "description": "Experimental Android VPN client built in Kotlin on the sing-box core, using VLESS Reality.",
+      "disclaimer": "Experimental build. A Connected status does not guarantee your traffic is protected: check your IP address after connecting and do not rely on it for privacy or security. No banking or payment API is built in. You are responsible for following the laws where you use it.",
+      "icon": "icon-vpn.png",
+      "url": "",
+      "screenshots": [],
+      "changelog": "",
+      "version": "",
+      "size": "",
+      "minAndroid": "",
+      "sha256": ""
+    },
+    {
+      "id": "roadmate",
+      "name": "Roadmate",
+      "category": "Utility",
+      "status": "Utility Build",
+      "description": "Description coming soon.",
+      "disclaimer": "Personal utility build, provided as is, without warranty.",
+      "icon": "icon-road.png",
+      "url": "",
+      "screenshots": [],
+      "changelog": "",
+      "version": "",
+      "size": "",
+      "minAndroid": "",
+      "sha256": ""
+    }
+  ],
+  "projects": [
+    {
+      "id": "axion-tourism",
+      "title": "Axion Tourism",
+      "tags": [
+        "WordPress",
+        "Elementor"
+      ],
+      "description": "Tourism website. Original files are not attached yet, so this is an archive preview.",
+      "thumb": "axion.jpg",
+      "url": "",
+      "mockup": true
+    },
+    {
+      "id": "demo-1",
+      "title": "Demo Project 1",
+      "tags": [
+        "WordPress",
+        "Elementor"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-2",
+      "title": "Demo Project 2",
+      "tags": [
+        "Shopify"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-3",
+      "title": "Demo Project 3",
+      "tags": [
+        "WordPress",
+        "WooCommerce"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-4",
+      "title": "Demo Project 4",
+      "tags": [
+        "WordPress"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-5",
+      "title": "Demo Project 5",
+      "tags": [
+        "WordPress",
+        "Elementor"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-6",
+      "title": "Demo Project 6",
+      "tags": [
+        "Shopify"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-7",
+      "title": "Demo Project 7",
+      "tags": [
+        "WordPress",
+        "WooCommerce"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-8",
+      "title": "Demo Project 8",
+      "tags": [
+        "WordPress"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-9",
+      "title": "Demo Project 9",
+      "tags": [
+        "WordPress",
+        "Elementor"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-10",
+      "title": "Demo Project 10",
+      "tags": [
+        "Shopify"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-11",
+      "title": "Demo Project 11",
+      "tags": [
+        "WordPress",
+        "WooCommerce"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-12",
+      "title": "Demo Project 12",
+      "tags": [
+        "WordPress"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-13",
+      "title": "Demo Project 13",
+      "tags": [
+        "WordPress",
+        "Elementor"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-14",
+      "title": "Demo Project 14",
+      "tags": [
+        "Shopify"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-15",
+      "title": "Demo Project 15",
+      "tags": [
+        "WordPress",
+        "WooCommerce"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-16",
+      "title": "Demo Project 16",
+      "tags": [
+        "WordPress"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-17",
+      "title": "Demo Project 17",
+      "tags": [
+        "WordPress",
+        "Elementor"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-18",
+      "title": "Demo Project 18",
+      "tags": [
+        "Shopify"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    },
+    {
+      "id": "demo-19",
+      "title": "Demo Project 19",
+      "tags": [
+        "WordPress",
+        "WooCommerce"
+      ],
+      "description": "Sample entry. A real project will replace this.",
+      "thumb": "",
+      "url": "",
+      "mockup": false,
+      "demo": true
+    }
+  ]
+}
