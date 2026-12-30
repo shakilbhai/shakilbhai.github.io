@@ -31,3 +31,5 @@ Cloud Storage needs the Blaze plan. Without it, leave `storageBucket` empty.
 
 ## To fill in before sharing
 Photo, contact links, app versions/sizes/APK links, the Roadmate description, the Axion Tourism details.
+
+. 
