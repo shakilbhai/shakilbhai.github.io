@@ -23,7 +23,7 @@ function normalize(d) {
   const ids = new Set();
   const uid = (o, name) => { let id = slug(o.id || name), n = 2; const base = id; while (ids.has(id)) id = `${base}-${n++}`; ids.add(id); return id; };
   return {
-    profile: pick(d.profile, ['photo','about','whatsapp','email','github','linkedin','facebook','instagram','telegram','phone','projectCount','hideApps','hideProjects','status','stat1','stat2','stat3']),
+    profile: pick(d.profile, ['photo','about','whatsapp','email','github','linkedin','facebook','instagram','telegram','phone','projectCount','formKey','hideApps','hideProjects','status','stat1','stat2','stat3']),
     apps: d.apps.map(a => ({ ...pick(a, APP), id: uid(a, a.name), screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).filter(x => typeof x === 'string') })),
     projects: d.projects.map(p => ({ ...pick(p, ['title','description','thumb','url']), id: uid(p, p.title), mockup: !!p.mockup, demo: !!p.demo, tags: (Array.isArray(p.tags) ? p.tags : []).map(str).filter(Boolean) }))
   };
@@ -78,7 +78,7 @@ function inquiry(pick) {
     <label>Message<textarea name="message" required maxlength="2000" placeholder="Your business, what you need, and your timing"></textarea></label>
     <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="honey" aria-hidden="true">
     <button class="btn pri" ${to ? '' : 'disabled'}>Send Inquiry</button>
-    <p class="mut small" id="sendStatus" role="status">Your details are sent by email through FormSubmit and used only to reply to you.</p>
+    <p class="mut small" id="sendStatus" role="status">Your details are sent by email through ${data.profile.formKey.trim() ? 'Web3Forms' : 'FormSubmit'} and used only to reply to you.</p>
   </form></section>`;
 }
 async function sendInquiry(form, v) {
@@ -86,9 +86,12 @@ async function sendInquiry(form, v) {
   if (!to) return;
   btn.disabled = true; note.textContent = 'Sending…';
   try {
-    const res = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), {
+    // Web3Forms is used once its access key is saved in the admin panel; FormSubmit otherwise.
+    const key = data.profile.formKey.trim(), subject = `Portfolio inquiry: ${v.service}`, { _honey, ...fields } = v;
+    if (_honey) return;
+    const res = await fetch(key ? 'https://api.web3forms.com/submit' : 'https://formsubmit.co/ajax/' + encodeURIComponent(to), {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ ...v, _subject: `Portfolio inquiry: ${v.service}`, _template: 'table' })
+      body: JSON.stringify(key ? { ...fields, access_key: key, subject, replyto: v.email } : { ...fields, _subject: subject, _template: 'table' })
     });
     const out = await res.json();
     if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || 'Not accepted');
@@ -97,7 +100,7 @@ async function sendInquiry(form, v) {
     console.warn('Inquiry not sent:', err.message);
     btn.disabled = false;
     // FormSubmit refuses messages until the site owner clicks its one-time activation email.
-    note.innerHTML = `${/activat/i.test(err.message) ? 'The form is waiting for a one-time email activation.' : 'Could not send.'} <a href="${esc(`mailto:${to}?subject=${encodeURIComponent('Portfolio inquiry: ' + v.service)}&body=${encodeURIComponent(v.message + '\n\n' + v.name)}`)}">Send it from your email app</a> instead.`;
+    note.innerHTML = `${/activat/i.test(err.message) ? 'The form is waiting for a one-time email activation.' : 'Could not send.'} <a href="${esc(`mailto:${to}?subject=${encodeURIComponent('Portfolio inquiry: ' + v.service)}&body=${encodeURIComponent(v.message + '\n\n' + v.name)}`)}">Send it from your email app</a> instead. <span class="mut">(Reason: ${esc(String(err.message).slice(0, 140))})</span>`;
   }
 }
 const JOURNEY = [
@@ -284,7 +287,7 @@ function adminPanel() {
   <h2>Profile &amp; media</h2><form id="profile" class="card">
     ${images('Portrait photo', 'photo', [p.photo], 1, 1200)}<button type="button" class="btn" data-act="photo">Download compressed photo</button>
     ${[1, 2, 3].map(n => field(`Stat ${n} (value|label)`, 'stat' + n, p['stat' + n])).join('')}<p class="mut small">Contacts: only filled ones appear in the footer.</p>
-    ${field('Email (also receives inquiries)', 'email', p.email, 'email')}${field('Facebook link', 'facebook', p.facebook)}${field('Instagram link', 'instagram', p.instagram)}
+    ${field('Email (also receives inquiries)', 'email', p.email, 'email')}${field('Web3Forms access key (for the inquiry form)', 'formKey', p.formKey)}${field('Facebook link', 'facebook', p.facebook)}${field('Instagram link', 'instagram', p.instagram)}
     ${field('Telegram username or link', 'telegram', p.telegram)}${field('Call number (with country code)', 'phone', p.phone, 'tel')}${field('WhatsApp username, or number with country code', 'whatsapp', p.whatsapp, 'tel')}
     ${field('Project count (empty = automatic)', 'projectCount', p.projectCount)}<button class="btn pri">Save profile</button></form>
   ${data.projects.some(i => i.demo) ? '<button class="btn del" data-act="nodemo">Remove all demo projects</button>' : ''}
