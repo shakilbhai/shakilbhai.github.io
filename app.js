@@ -93,9 +93,11 @@ async function sendInquiry(form, v) {
     const out = await res.json();
     if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || 'Not accepted');
     form.innerHTML = '<h3>Thank you!</h3><p>Your inquiry has been sent. I will reply by email.</p><a class="btn" href="#home">Back to home</a>';
-  } catch {
+  } catch (err) {
+    console.warn('Inquiry not sent:', err.message);
     btn.disabled = false;
-    note.innerHTML = `Could not send. <a href="${esc(`mailto:${to}?subject=${encodeURIComponent('Portfolio inquiry: ' + v.service)}&body=${encodeURIComponent(v.message + '\n\n' + v.name)}`)}">Send it from your email app</a> instead.`;
+    // FormSubmit refuses messages until the site owner clicks its one-time activation email.
+    note.innerHTML = `${/activat/i.test(err.message) ? 'The form is waiting for a one-time email activation.' : 'Could not send.'} <a href="${esc(`mailto:${to}?subject=${encodeURIComponent('Portfolio inquiry: ' + v.service)}&body=${encodeURIComponent(v.message + '\n\n' + v.name)}`)}">Send it from your email app</a> instead.`;
   }
 }
 const JOURNEY = [
@@ -156,9 +158,10 @@ const views = {
     <dl class="stats">${[data.profile.stat1, data.profile.stat2, data.profile.stat3].filter(Boolean).map(v => { const [a, b = ''] = v.split('|'); return `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`; }).join('')}</dl></section>
     <h2>My Journey</h2><p class="sub">Websites of many kinds, not only e-commerce, plus AI-assisted Android utility apps</p>
     <ol class="journey">${JOURNEY.map(([y, t]) => `<li><b>${y}</b><span>${t}</span></li>`).join('')}</ol>
-    ${hidden('apps') ? `<h2>My Android Apps</h2>${soon('apps')}` : `<div class="head"><h2>My Android Apps</h2><a href="#apps">View all apps →</a></div><p class="sub">Swipe to see more</p>
+    <div class="${hidden('apps') && hidden('projects') ? 'duo' : ''}"><section>${hidden('apps') ? `<h2>My Android Apps</h2>${soon('apps')}` : `<div class="head"><h2>My Android Apps</h2><a href="#apps">View all apps →</a></div><p class="sub">Swipe to see more</p>
     <div class="slider">${data.apps.map(miniCard).join('')}</div>`}
-    ${hidden('projects') ? `<h2>My Projects</h2>${soon('projects')}` : `<div class="head"><h2>${projectsTitle()}</h2><a href="#projects">View all →</a></div><p class="sub">Web &amp; E-Commerce</p>${projectPages()}`}
+</section><section>
+    ${hidden('projects') ? `<h2>My Projects</h2>${soon('projects')}` : `<div class="head"><h2>${projectsTitle()}</h2><a href="#projects">View all →</a></div><p class="sub">Web &amp; E-Commerce</p>${projectPages()}`}</section></div>
     ${hire()}`,
   apps: () => hidden('apps') ? `<h2>My Android Apps</h2>${soon('apps')}` : `<h2>My Android Apps</h2><p class="mut">Direct APK downloads. These are not Google Play releases.</p><br><div class="grid apps">${data.apps.map(appCard).join('') || '<p>No apps yet.</p>'}</div>`,
   projects: () => {
@@ -228,7 +231,7 @@ function openSignIn() {
   if (!m.open) m.showModal();
 }
 async function signedIn(run) {
-  try { await run(); unlocked = true; $('#modal').close(); location.hash = '#admin'; }
+  try { await run(); await synced; unlocked = true; $('#modal').close(); location.hash = '#admin'; }
   catch (err) { toast(err.code || err.message); }
 }
 let taps = [];
@@ -341,7 +344,8 @@ document.addEventListener('click', async e => {
   else if (d.act === 'photo') { const src = lines($('#profile [name=photo]').value)[0]; if (src?.startsWith('data:')) download('profile.webp', src); else toast('Choose a photo file first'); }
   else if (d.act === 'publish') {
     t.disabled = true; toast('Publishing…');
-    try { published = await cloud.publish(data); data = structuredClone(published); store.del(KEY); toast('Published'); route(); }
+    try { if (!await synced && !await (synced = sync())) throw new Error('Could not read the live data. Check your connection, then reload.');
+      published = await cloud.publish(data); store.set(CACHE, JSON.stringify(published)); data = structuredClone(published); store.del(KEY); toast('Published'); route(); }
     catch (err) { toast('Publish failed: ' + err.message); t.disabled = false; }
   }
 });
@@ -369,18 +373,32 @@ document.addEventListener('scroll', e => {
 }, true);
 $('#modal').addEventListener('close', () => { const back = $('#modal').dataset.back; if (back && /^#(app|project)\//.test(location.hash)) location.hash = back; });
 
+// Paint at once from the saved copy (or data.json), then refresh from Firebase in the background.
+const CACHE = 'portfolio-cache-v1';
+let synced = Promise.resolve(true);
+async function sync() {
+  try {
+    const remote = await cloud.load();
+    if (!remote) return true; // nothing published yet
+    const next = normalize(remote), changed = JSON.stringify(next) !== JSON.stringify(published);
+    store.set(CACHE, JSON.stringify(next));
+    if (!changed) return true;
+    published = next;
+    if (!store.get(KEY)) { data = structuredClone(next); if (!/^#(inquiry|admin)/.test(location.hash)) route(); }
+    return true;
+  } catch (err) { console.warn(err); return false; }
+}
 async function start() {
   const file = async () => (await fetch('data.json', { cache: 'no-cache' })).json();
-  try {
-    let remote = null;
-    if (cloud.enabled) remote = await cloud.load().catch(err => { console.warn(err); return null; });
-    published = normalize(remote || await file());
-  } catch (err) { $('#view').textContent = 'Could not load data.json. Serve this folder over http (GitHub Pages or "python3 -m http.server"), not by opening the file.'; return; }
+  if (cloud.enabled) try { published = normalize(JSON.parse(store.get(CACHE))); } catch {}
+  if (!published) try { published = normalize(await file()); }
+  catch (err) { $('#view').textContent = 'Could not load data.json. Serve this folder over http (GitHub Pages or "python3 -m http.server"), not by opening the file.'; return; }
   data = structuredClone(published);
   const draft = store.get(KEY);
   if (draft) try { data = normalize(JSON.parse(draft)); } catch { store.del(KEY); }
   $('#year').textContent = new Date().getFullYear();
   addEventListener('hashchange', route);
   route();
+  if (cloud.enabled) synced = sync();
 }
 start();

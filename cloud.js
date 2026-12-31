@@ -4,10 +4,16 @@ export const allowed = String(allowedEmail).trim().toLowerCase();
 const V = 'https://www.gstatic.com/firebasejs/11.0.2/firebase-';
 let ready;
 const init = () => ready ||= (async () => {
-  const [a, f, au, s] = await Promise.all(['app', 'firestore', 'auth', 'storage'].map(n => import(V + n + '.js')));
+  const [a, f] = await Promise.all(['app', 'firestore'].map(n => import(V + n + '.js')));
   const app = a.initializeApp(cfg);
-  return { f, au, s, db: f.getFirestore(app), auth: au.getAuth(app), st: cfg.storageBucket ? s.getStorage(app) : null };
+  return { app, f, db: f.getFirestore(app) };
 })().catch(e => { ready = null; throw e; });
+// Sign-in and upload libraries are only downloaded when the admin needs them.
+let authReady;
+const initAuth = () => authReady ||= (async () => {
+  const [{ app }, au] = await Promise.all([init(), import(V + 'auth.js')]);
+  return { au, auth: au.getAuth(app) };
+})().catch(e => { authReady = null; throw e; });
 
 export async function load() {
   const { f, db } = await init();
@@ -25,19 +31,21 @@ async function check(au, auth, user) {
   }
 }
 export async function signIn(email, password) {
-  const { au, auth } = await init();
+  const { au, auth } = await initAuth();
   await check(au, auth, (await au.signInWithEmailAndPassword(auth, email, password)).user);
 }
 export async function google() {
-  const { au, auth } = await init();
+  const { au, auth } = await initAuth();
   await check(au, auth, (await au.signInWithPopup(auth, new au.GoogleAuthProvider())).user);
 }
 // Load the SDK early so the Google popup opens directly from the tap.
-export const warm = () => init().catch(() => {});
-export async function signOut() { const { au, auth } = await init(); await au.signOut(auth); }
+export const warm = () => initAuth().catch(() => {});
+export async function signOut() { const { au, auth } = await initAuth(); await au.signOut(auth); }
 
 export async function publish(data) {
-  const { f, s, db, st } = await init();
+  await initAuth();
+  const { app, f, db } = await init();
+  const s = cfg.storageBucket ? await import(V + 'storage.js') : null, st = s && s.getStorage(app);
   const out = structuredClone(data);
   let n = 0;
   const up = async v => {
