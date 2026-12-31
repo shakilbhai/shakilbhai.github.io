@@ -157,7 +157,7 @@ const views = {
   home: () => `<section class="hero">
     <p class="kicker">E-COMMERCE SPECIALIST &amp; WEB DESIGNER</p>
     <h1>Abdus Shakur <em>Siddiki</em></h1>
-    <p class="known">Known as <span class="secret">Shakil Siddique</span>${unlocked() ? ' <a class="badge dash" href="#admin">Dashboard</a>' : ''}</p>
+    <p class="known">Known as <span class="secret">Shakil Siddique</span></p>
     <p class="about">${esc(data.profile.about)}</p>
     <div class="stage">
       <figure class="photo">${pic(data.profile.photo, 'portrait', 'Shakil Siddique')}</figure>
@@ -228,8 +228,6 @@ function route() {
   $('#view').innerHTML = views[name]();
   $('#socials').innerHTML = socials();
   $('#socials').parentElement.hidden = !$('#socials').innerHTML;
-  document.querySelector('.copyr .dash')?.remove();
-  if (unlocked()) document.querySelector('.copyr').insertAdjacentHTML('beforeend', ' <a class="badge dash" href="#admin">Dashboard</a>');
   $('.avail').textContent = data.profile.status;
   $('.avail').hidden = !data.profile.status;
   menu(false);
