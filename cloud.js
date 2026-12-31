@@ -43,7 +43,9 @@ export const warm = () => initAuth().catch(() => {});
 export async function signOut() { const { au, auth } = await initAuth(); await au.signOut(auth); }
 
 export async function publish(data) {
-  await initAuth();
+  const { auth } = await initAuth();
+  await auth.authStateReady(); // the saved sign-in is restored a moment after page load
+  if ((auth.currentUser?.email || '').toLowerCase() !== allowed) throw new Error('Signed out. Press Lock, then sign in again.');
   const { app, f, db } = await init();
   const s = cfg.storageBucket ? await import(V + 'storage.js') : null, st = s && s.getStorage(app);
   const out = structuredClone(data);

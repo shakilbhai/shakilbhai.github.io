@@ -4,6 +4,9 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Only http(s), inline raster images, or relative paths are allowed.
 const safe = u => { u = String(u ?? '').trim(); return /^(https?:\/\/|data:image\/(png|jpe?g|webp|gif);|(?![a-z][a-z0-9+.-]*:))/i.test(u) ? u : ''; };
+// Web3Forms access key (meant to be public). The admin panel field overrides it.
+const FORM_KEY = 'ac7a694d-0c3d-44b1-b705-d05c0e5fed72';
+const formKey = () => data.profile.formKey.trim() || FORM_KEY;
 const KEY = 'portfolio-draft-v2';
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -12,7 +15,25 @@ const store = {
 };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t.h); t.h = setTimeout(() => t.classList.remove('on'), 4500); };
 
-let lastView, data, published, unlocked = false, tab = 'apps', editing = null, filter = 'All';
+let lastView, data, published, tab = 'apps', editing = null, filter = 'All';
+
+// Admin stays open for one hour after sign-in, also across reloads. This only controls the UI;
+// writes are still checked by Firebase Auth and firestore.rules.
+const SESSION = 'admin-until', HOUR = 3600000;
+const unlocked = () => Number(store.get(SESSION)) > Date.now();
+let expiry;
+function watchSession() {
+  clearTimeout(expiry);
+  if (unlocked()) expiry = setTimeout(endSession, Number(store.get(SESSION)) - Date.now() + 50);
+}
+async function endSession() {
+  if (unlocked()) return watchSession();
+  if (!store.get(SESSION)) return;
+  store.del(SESSION);
+  if (cloud.enabled) await cloud.signOut().catch(() => {});
+  toast('Your admin session ended. Please sign in again.');
+  if (location.hash === '#admin') location.hash = '#home'; else route();
+}
 
 const str = v => typeof v === 'string' ? v : '';
 const slug = s => str(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
@@ -78,7 +99,7 @@ function inquiry(pick) {
     <label>Message<textarea name="message" required maxlength="2000" placeholder="Your business, what you need, and your timing"></textarea></label>
     <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="honey" aria-hidden="true">
     <button class="btn pri" ${to ? '' : 'disabled'}>Send Inquiry</button>
-    <p class="mut small" id="sendStatus" role="status">Your details are sent by email through ${data.profile.formKey.trim() ? 'Web3Forms' : 'FormSubmit'} and used only to reply to you.</p>
+    <p class="mut small" id="sendStatus" role="status">Your details are sent by email through ${formKey() ? 'Web3Forms' : 'FormSubmit'} and used only to reply to you.</p>
   </form></section>`;
 }
 async function sendInquiry(form, v) {
@@ -87,7 +108,7 @@ async function sendInquiry(form, v) {
   btn.disabled = true; note.textContent = 'Sending…';
   try {
     // Web3Forms is used once its access key is saved in the admin panel; FormSubmit otherwise.
-    const key = data.profile.formKey.trim(), subject = `Portfolio inquiry: ${v.service}`, { _honey, ...fields } = v;
+    const key = formKey(), subject = `Portfolio inquiry: ${v.service}`, { _honey, ...fields } = v;
     if (_honey) return;
     const res = await fetch(key ? 'https://api.web3forms.com/submit' : 'https://formsubmit.co/ajax/' + encodeURIComponent(to), {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -136,7 +157,7 @@ const views = {
   home: () => `<section class="hero">
     <p class="kicker">E-COMMERCE SPECIALIST &amp; WEB DESIGNER</p>
     <h1>Abdus Shakur <em>Siddiki</em></h1>
-    <p class="known">Known as <span class="secret">Shakil Siddique</span></p>
+    <p class="known">Known as <span class="secret">Shakil Siddique</span>${unlocked() ? ' <a class="badge dash" href="#admin">Dashboard</a>' : ''}</p>
     <p class="about">${esc(data.profile.about)}</p>
     <div class="stage">
       <figure class="photo">${pic(data.profile.photo, 'portrait', 'Shakil Siddique')}</figure>
@@ -201,12 +222,14 @@ function route() {
   const modal = $('#modal');
   if ($('#zoom').open) $('#zoom').close();
   let name = views[page] ? page : 'home', item;
-  if (name === 'admin' && !unlocked) name = 'home';
+  if (name === 'admin' && !unlocked()) name = 'home';
   if (page === 'app') { name = 'apps'; item = hidden('apps') ? null : data.apps.find(a => a.id === id); }
   if (page === 'project') { name = 'projects'; item = hidden('projects') ? null : data.projects.find(p => p.id === id); }
   $('#view').innerHTML = views[name]();
   $('#socials').innerHTML = socials();
   $('#socials').parentElement.hidden = !$('#socials').innerHTML;
+  document.querySelector('.copyr .dash')?.remove();
+  if (unlocked()) document.querySelector('.copyr').insertAdjacentHTML('beforeend', ' <a class="badge dash" href="#admin">Dashboard</a>');
   $('.avail').textContent = data.profile.status;
   $('.avail').hidden = !data.profile.status;
   menu(false);
@@ -222,7 +245,8 @@ function route() {
 
 /* ---------- admin ---------- */
 function openSignIn() {
-  if (unlocked) { location.hash = '#admin'; return; }
+  if (unlocked()) { location.hash = '#admin'; return; }
+  if (store.get(SESSION)) endSession();
   if (cloud.enabled) cloud.warm();
   const m = $('#modal'); m.dataset.back = '';
   $('#modalBody').innerHTML = `<h2 style="margin:0">Admin Sign-In</h2>` + (cloud.enabled && cloud.allowed ? `
@@ -234,12 +258,13 @@ function openSignIn() {
   if (!m.open) m.showModal();
 }
 async function signedIn(run) {
-  try { await run(); await synced; unlocked = true; $('#modal').close(); location.hash = '#admin'; }
+  try { await run(); await synced; store.set(SESSION, String(Date.now() + HOUR)); watchSession(); $('#modal').close(); location.hash = '#admin'; }
   catch (err) { toast(err.code || err.message); }
 }
 let taps = [];
 document.addEventListener('click', e => {
   if (!e.target.closest('.secret')) return;
+  if (unlocked()) { location.hash = '#admin'; return; } // signed in: one tap on the name is enough
   const now = performance.now();
   taps = [...taps.filter(t => now - t < 1400), now];
   if (taps.length >= 5) { taps = []; openSignIn(); }
@@ -287,7 +312,7 @@ function adminPanel() {
   <h2>Profile &amp; media</h2><form id="profile" class="card">
     ${images('Portrait photo', 'photo', [p.photo], 1, 1200)}<button type="button" class="btn" data-act="photo">Download compressed photo</button>
     ${[1, 2, 3].map(n => field(`Stat ${n} (value|label)`, 'stat' + n, p['stat' + n])).join('')}<p class="mut small">Contacts: only filled ones appear in the footer.</p>
-    ${field('Email (also receives inquiries)', 'email', p.email, 'email')}${field('Web3Forms access key (for the inquiry form)', 'formKey', p.formKey)}${field('Facebook link', 'facebook', p.facebook)}${field('Instagram link', 'instagram', p.instagram)}
+    ${field('Email (also receives inquiries)', 'email', p.email, 'email')}${field('Web3Forms access key (for the inquiry form)', 'formKey', p.formKey || FORM_KEY)}${field('Facebook link', 'facebook', p.facebook)}${field('Instagram link', 'instagram', p.instagram)}
     ${field('Telegram username or link', 'telegram', p.telegram)}${field('Call number (with country code)', 'phone', p.phone, 'tel')}${field('WhatsApp username, or number with country code', 'whatsapp', p.whatsapp, 'tel')}
     ${field('Project count (empty = automatic)', 'projectCount', p.projectCount)}<button class="btn pri">Save profile</button></form>
   ${data.projects.some(i => i.demo) ? '<button class="btn del" data-act="nodemo">Remove all demo projects</button>' : ''}
@@ -341,7 +366,7 @@ document.addEventListener('click', async e => {
   else if (d.act === 'google') await signedIn(cloud.google);
   else if (d.act === 'nodemo') { if (confirm('Remove all demo projects?')) { const n = structuredClone(data); n.projects = n.projects.filter(x => !x.demo); if (save(n)) { editing = null; route(); } } }
   else if (d.act === 'cancel') { editing = null; route(); }
-  else if (d.act === 'lock') { unlocked = false; if (cloud.enabled) await cloud.signOut(); location.hash = '#home'; }
+  else if (d.act === 'lock') { store.del(SESSION); clearTimeout(expiry); if (cloud.enabled) await cloud.signOut(); location.hash = '#home'; }
   else if (d.act === 'discard') { if (confirm('Discard all unpublished changes in this browser?')) { store.del(KEY); data = structuredClone(published); editing = null; route(); } }
   else if (d.act === 'export') { const u = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })); download('data.json', u); setTimeout(() => URL.revokeObjectURL(u), 1000); }
   else if (d.act === 'photo') { const src = lines($('#profile [name=photo]').value)[0]; if (src?.startsWith('data:')) download('profile.webp', src); else toast('Choose a photo file first'); }
@@ -403,5 +428,6 @@ async function start() {
   addEventListener('hashchange', route);
   route();
   if (cloud.enabled) synced = sync();
+  if (unlocked()) { watchSession(); if (cloud.enabled) cloud.warm(); } else endSession();
 }
 start();
